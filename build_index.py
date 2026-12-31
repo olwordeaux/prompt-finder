@@ -3,6 +3,8 @@ import csv
 import hashlib
 import json
 import re
+
+csv.field_size_limit(10_000_000)
 from datetime import datetime, timezone
 from pathlib import Path
 
