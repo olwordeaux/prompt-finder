@@ -3,10 +3,10 @@ import csv
 import hashlib
 import json
 import re
+from datetime import UTC, datetime
+from pathlib import Path
 
 csv.field_size_limit(10_000_000)
-from datetime import datetime, timezone
-from pathlib import Path
 
 REPOS = [
     ("prompts.chat", "CC0-1.0"),
@@ -24,12 +24,30 @@ REPOS = [
 ]
 
 SKIP_FILENAMES = {
-    "readme.md", "license.md", "contributing.md", "changelog.md",
-    "code_of_conduct.md", "security.md", "agents.md", "claude.md",
-    "gemini.md", "prompts.md", "summary.md", "index.md", "todo.md",
+    "readme.md",
+    "license.md",
+    "contributing.md",
+    "changelog.md",
+    "code_of_conduct.md",
+    "security.md",
+    "agents.md",
+    "claude.md",
+    "gemini.md",
+    "prompts.md",
+    "summary.md",
+    "index.md",
+    "todo.md",
 }
 
-SKIP_DIRS = {".git", ".github", "node_modules", "tests", "scripts", "references", "__pycache__"}
+SKIP_DIRS = {
+    ".git",
+    ".github",
+    "node_modules",
+    "tests",
+    "scripts",
+    "references",
+    "__pycache__",
+}
 
 VAR_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}|\$\{\s*([a-zA-Z0-9_.-]+)\s*\}")
 
@@ -45,7 +63,7 @@ def strip_frontmatter(text: str):
         if ":" in line and not line.startswith((" ", "\t", "-")):
             k, v = line.split(":", 1)
             meta[k.strip().lower()] = v.strip().strip("\"'")
-    return meta, text[end + 5:].lstrip()
+    return meta, text[end + 5 :].lstrip()
 
 
 def extract_heading(body: str):
@@ -79,7 +97,10 @@ def parse_yaml_prompt(raw: str, fallback_title: str):
                 continue
             in_prompt_block = False
 
-        m = re.match(r"^(title|name|description|category|prompt|template|system_prompt)\s*:\s*(.*)$", line.strip())
+        m = re.match(
+            r"^(title|name|description|category|prompt|template|system_prompt)\s*:\s*(.*)$",
+            line.strip(),
+        )
         if not m:
             continue
         key, val = m.group(1), m.group(2).strip()
@@ -108,17 +129,111 @@ def infer_category(repo: str, title: str, path_str: str, body: str) -> str:
 
     haystack = f"{path_str} {title} {body[:400]}".lower()
 
-    if any(w in haystack for w in ("sql", "pandas", "data analysis", "dataset", "statistics", "analytics", "csv", "excel", "chart", "visualization")):
+    if any(
+        w in haystack
+        for w in (
+            "sql",
+            "pandas",
+            "data analysis",
+            "dataset",
+            "statistics",
+            "analytics",
+            "csv",
+            "excel",
+            "chart",
+            "visualization",
+        )
+    ):
         return "Data & Analytics"
-    if any(w in haystack for w in ("research", "paper", "academic", "citation", "literature", "scientific", "hypothesis", "arxiv", "experiment")):
+    if any(
+        w in haystack
+        for w in (
+            "research",
+            "paper",
+            "academic",
+            "citation",
+            "literature",
+            "scientific",
+            "hypothesis",
+            "arxiv",
+            "experiment",
+        )
+    ):
         return "Research & Science"
-    if any(w in haystack for w in ("code", "python", "javascript", "typescript", "debug", "refactor", "git", "api", "docker", "kubernetes", "software", "test", "regex", "linux", "devops", "security", "architecture")):
+    if any(
+        w in haystack
+        for w in (
+            "code",
+            "python",
+            "javascript",
+            "typescript",
+            "debug",
+            "refactor",
+            "git",
+            "api",
+            "docker",
+            "kubernetes",
+            "software",
+            "test",
+            "regex",
+            "linux",
+            "devops",
+            "security",
+            "architecture",
+        )
+    ):
         return "Coding & Dev"
-    if any(w in haystack for w in ("write", "essay", "blog", "email", "edit", "proofread", "copywriting", "story", "summarize", "summary", "grammar", "rewrite", "tone")):
+    if any(
+        w in haystack
+        for w in (
+            "write",
+            "essay",
+            "blog",
+            "email",
+            "edit",
+            "proofread",
+            "copywriting",
+            "story",
+            "summarize",
+            "summary",
+            "grammar",
+            "rewrite",
+            "tone",
+        )
+    ):
         return "Writing & Editing"
-    if any(w in haystack for w in ("resume", "cover letter", "interview", "marketing", "sales", "product", "startup", "finance", "business", "strategy", "meeting")):
+    if any(
+        w in haystack
+        for w in (
+            "resume",
+            "cover letter",
+            "interview",
+            "marketing",
+            "sales",
+            "product",
+            "startup",
+            "finance",
+            "business",
+            "strategy",
+            "meeting",
+        )
+    ):
         return "Business & Career"
-    if any(w in haystack for w in ("study", "learn", "teach", "explain", "coach", "flashcard", "productivity", "habit", "plan", "decision")):
+    if any(
+        w in haystack
+        for w in (
+            "study",
+            "learn",
+            "teach",
+            "explain",
+            "coach",
+            "flashcard",
+            "productivity",
+            "habit",
+            "plan",
+            "decision",
+        )
+    ):
         return "Productivity & Learning"
     return "General & Roleplay"
 
@@ -157,16 +272,20 @@ def build_items(vault_dir: Path):
                         act = (row.get("act") or "").strip()
                         prompt = (row.get("prompt") or "").strip()
                         if act and len(prompt) >= 25:
-                            raw_items.append({
-                                "repo": repo,
-                                "license": license_name,
-                                "kind": "chat",
-                                "title": act,
-                                "description": "",
-                                "category": infer_category(repo, act, "prompts.csv", prompt),
-                                "body": prompt,
-                                "path": "prompts.csv",
-                            })
+                            raw_items.append(
+                                {
+                                    "repo": repo,
+                                    "license": license_name,
+                                    "kind": "chat",
+                                    "title": act,
+                                    "description": "",
+                                    "category": infer_category(
+                                        repo, act, "prompts.csv", prompt
+                                    ),
+                                    "body": prompt,
+                                    "path": "prompts.csv",
+                                }
+                            )
             continue
 
         # 2. Fabric patterns
@@ -178,16 +297,18 @@ def build_items(vault_dir: Path):
                 slug = sys_md.parent.name
                 title = clean_title(slug)
                 rel = sys_md.relative_to(repo_dir).as_posix()
-                raw_items.append({
-                    "repo": repo,
-                    "license": license_name,
-                    "kind": "chat",
-                    "title": title,
-                    "description": f"Fabric pattern ({slug})",
-                    "category": infer_category(repo, title, rel, body),
-                    "body": body,
-                    "path": rel,
-                })
+                raw_items.append(
+                    {
+                        "repo": repo,
+                        "license": license_name,
+                        "kind": "chat",
+                        "title": title,
+                        "description": f"Fabric pattern ({slug})",
+                        "category": infer_category(repo, title, rel, body),
+                        "body": body,
+                        "path": rel,
+                    }
+                )
             continue
 
         # 3. Markdown & YAML across remaining repos
@@ -220,13 +341,23 @@ def build_items(vault_dir: Path):
                 if len(body) < 25:
                     continue
                 fallback = p.parent.name if name_lower == "skill.md" else p.stem
-                title = meta.get("name") or meta.get("title") or extract_heading(body) or clean_title(fallback)
+                title = (
+                    meta.get("name")
+                    or meta.get("title")
+                    or extract_heading(body)
+                    or clean_title(fallback)
+                )
                 desc = meta.get("description") or ""
                 is_skill = (
                     name_lower == "skill.md"
-                    or name_lower.endswith(".agent.md")
-                    or name_lower.endswith(".instructions.md")
-                    or repo in ("awesome-copilot", "superpowers", "scientific-agent-skills", "AI-Research-SKILLs")
+                    or name_lower.endswith((".agent.md", ".instructions.md"))
+                    or repo
+                    in (
+                        "awesome-copilot",
+                        "superpowers",
+                        "scientific-agent-skills",
+                        "AI-Research-SKILLs",
+                    )
                 )
                 kind = "skill" if is_skill else "chat"
                 cat = infer_category(repo, title, rel, body)
@@ -239,16 +370,18 @@ def build_items(vault_dir: Path):
                 kind = "chat"
                 cat = infer_category(repo, title, rel, body)
 
-            raw_items.append({
-                "repo": repo,
-                "license": license_name,
-                "kind": kind,
-                "title": title[:140],
-                "description": desc[:240],
-                "category": cat,
-                "body": body,
-                "path": rel,
-            })
+            raw_items.append(
+                {
+                    "repo": repo,
+                    "license": license_name,
+                    "kind": kind,
+                    "title": title[:140],
+                    "description": desc[:240],
+                    "category": cat,
+                    "body": body,
+                    "path": rel,
+                }
+            )
 
     # Deduplicate by normalized body text
     seen_hashes = set()
@@ -268,15 +401,21 @@ def build_items(vault_dir: Path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--vault", required=True, help="Directory containing cloned repos")
+    parser.add_argument(
+        "--vault", required=True, help="Directory containing cloned repos"
+    )
     parser.add_argument("--out", default="site/prompts.json", help="Output JSON path")
-    parser.add_argument("--template", default="site/index.html", help="HTML template path")
-    parser.add_argument("--offline", default="", help="Optional standalone offline HTML output path")
+    parser.add_argument(
+        "--template", default="site/index.html", help="HTML template path"
+    )
+    parser.add_argument(
+        "--offline", default="", help="Optional standalone offline HTML output path"
+    )
     args = parser.parse_args()
 
     items = build_items(Path(args.vault))
     payload = {
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
         "count": len(items),
         "items": items,
     }
