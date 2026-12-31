@@ -22,7 +22,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout prompt-finder
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+
+      - name: Lint build_index.py with Ruff
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: "check --output-format=github"
 
       - name: Setup Python
         uses: actions/setup-python@v5

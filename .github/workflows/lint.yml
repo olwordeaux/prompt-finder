@@ -1,0 +1,35 @@
+name: Lint
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Run Ruff linter
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: "check --output-format=github"
+
+      - name: Check Ruff formatting
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: "format --check"
+
+      - name: Check Python syntax
+        run: python3 -m py_compile build_index.py
+
+      - name: Run actionlint
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash -o /tmp/download-actionlint.bash
+          (cd /tmp && bash /tmp/download-actionlint.bash)
+          /tmp/actionlint
