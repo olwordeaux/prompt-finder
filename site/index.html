@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prompt Finder — Free Open-Source AI Prompts</title>
+  <!--OFFLINE_EMBED-->
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --success: #15803d;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 20px;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+    .offline-link {
+      font-size: 0.85rem;
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+    }
+    .controls { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .tabs-search { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .search-box { flex: 1; min-width: 240px; position: relative; }
+    .search-box input {
+      width: 100%;
+      padding: 9px 34px 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: var(--surface);
+    }
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: none;
+    }
+    select {
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    main {
+      max-width: 1280px;
+      margin: 16px auto;
+      padding: 0 20px 30px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .list-meta {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .list { max-height: 70vh; overflow-y: auto; }
+    .item { padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .item:hover { background: var(--bg); }
+    .item.active { background: var(--accent-soft); border-left: 3px solid var(--accent); }
+    .item-title { font-weight: 600; font-size: 0.94rem; margin-bottom: 4px; }
+    .item-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+    .badge {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 6px;
+    }
+    .load-more {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      background: var(--bg);
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .workbench { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .wb-header h2 { margin: 0 0 6px; font-size: 1.2rem; }
+    .wb-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .wb-meta a { color: var(--accent); text-decoration: none; }
+    .skill-note {
+      background: #fefce8;
+      border: 1px solid #fde047;
+      color: #854d0e;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+    }
+    .vars-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .vars-title { font-size: 0.84rem; font-weight: 600; }
+    .vars-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+    .var-field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 3px; }
+    .var-field input {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.88rem;
+      background: var(--surface);
+    }
+    textarea {
+      width: 100%;
+      min-height: 320px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary.copied { background: var(--success); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 13px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-secondary:hover { background: var(--bg); }
+    .empty { padding: 36px 18px; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top-row">
+        <div>
+          <h1>Prompt Finder</h1>
+          <p class="subtitle">Search free, open-source AI prompts. Fill in any blanks, click Copy, and paste into any LLM.</p>
+        </div>
+        <a id="offlineDownload" class="offline-link" href="prompt-finder-offline.html" download>Download offline HTML</a>
+      </div>
+      <div class="controls">
+        <div class="tabs-search">
+          <div class="tabs">
+            <button class="tab-btn active" data-kind="chat">Ready-to-Paste Prompts</button>
+            <button class="tab-btn" data-kind="skill">Coding &amp; Research Skills</button>
+          </div>
+          <div class="search-box">
+            <input id="searchInput" type="text" placeholder="Search by topic (e.g., summarize, python, sql, resume, email)..." />
+            <button id="clearSearch" class="clear-btn" title="Clear search">&times;</button>
+          </div>
+          <select id="repoFilter">
+            <option value="">All Sources</option>
+          </select>
+        </div>
+        <div id="categoryPills" class="pills"></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="list-meta">
+        <span id="resultCount">Loading prompts...</span>
+        <span id="updatedAt"></span>
+      </div>
+      <div id="promptList" class="list"></div>
+      <button id="loadMoreBtn" class="load-more" style="display:none;">Show more</button>
+    </section>
+
+    <section class="panel workbench" id="workbench">
+      <div class="empty">Select a prompt on the left to preview, customize, and copy.</div>
+    </section>
+  </main>
+
+  <script>
+    const PAGE_SIZE = 60;
+    const state = {
+      all: [],
+      filtered: [],
+      kind: "chat",
+      category: "All",
+      repo: "",
+      query: "",
+      shown: PAGE_SIZE,
+      selected: null,
+      varValues: {},
+      editedManually: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    async function loadData() {
+      if (window.__EMBEDDED_PROMPTS__) {
+        $("offlineDownload").style.display = "none";
+        initCatalog(window.__EMBEDDED_PROMPTS__);
+        return;
+      }
+      try {
+        const res = await fetch("prompts.json");
+        const data = await res.json();
+        initCatalog(data);
+      } catch (e) {
+        $("resultCount").textContent = "Could not load prompts.json";
+      }
+    }
+
+    function initCatalog(data) {
+      state.all = data.items || [];
+      $("updatedAt").textContent = data.generated_at ? `Updated ${data.generated_at}` : "";
+      const repos = [...new Set(state.all.map((i) => i.repo))].sort();
+      for (const r of repos) {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r;
+        $("repoFilter").appendChild(opt);
+      }
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = state.query.trim().toLowerCase();
+      const base = state.all.filter((item) =>
+        item.kind === state.kind &&
+        (!state.repo || item.repo === state.repo) &&
+        (!q || (
+          item.title.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.repo.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.body.toLowerCase().includes(q)
+        ))
+      );
+
+      renderCategoryPills(base);
+
+      state.filtered = base.filter((item) =>
+        state.category === "All" || item.category === state.category
+      );
+      state.shown = PAGE_SIZE;
+      renderList();
+
+      if (state.filtered.length && (!state.selected || !state.filtered.some((i) => i.id === state.selected.id))) {
+        selectPrompt(state.filtered[0]);
+      } else if (!state.filtered.length) {
+        state.selected = null;
+        $("workbench").innerHTML = `<div class="empty">No matching prompts found. Try a broader keyword or switch tabs.</div>`;
+      }
+    }
+
+    function renderCategoryPills(base) {
+      const counts = {};
+      for (const it of base) counts[it.category] = (counts[it.category] || 0) + 1;
+      const cats = ["All", ...Object.keys(counts).sort()];
+      if (state.category !== "All" && !counts[state.category]) state.category = "All";
+
+      $("categoryPills").innerHTML = cats.map((cat) => {
+        const count = cat === "All" ? base.length : counts[cat];
+        const active = cat === state.category ? "active" : "";
+        return `<button class="pill ${active}" data-cat="${esc(cat)}">${esc(cat)} (${count})</button>`;
+      }).join("");
+    }
+
+    function renderList() {
+      const slice = state.filtered.slice(0, state.shown);
+      $("resultCount").textContent = `${state.filtered.length.toLocaleString()} matches`;
+      $("promptList").innerHTML = slice.map((item) => {
+        const active = state.selected && state.selected.id === item.id ? "active" : "";
+        const varBadge = item.vars && item.vars.length
+          ? `<span class="badge">${item.vars.length} blank${item.vars.length > 1 ? "s" : ""}</span>`
+          : "";
+        return `
+          <div class="item ${active}" data-id="${esc(item.id)}">
+            <div class="item-title">${esc(item.title)}</div>
+            <div class="item-tags">
+              <span class="badge">${esc(item.category)}</span>
+              <span class="badge">${esc(item.repo)}</span>
+              ${varBadge}
+            </div>
+          </div>`;
+      }).join("");
+
+      $("loadMoreBtn").style.display = state.filtered.length > state.shown ? "block" : "none";
+    }
+
+    function substituteVars(text, varsMap) {
+      let out = text;
+      for (const [k, v] of Object.entries(varsMap)) {
+        if (!v) continue;
+        const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        out = out.replace(new RegExp(`\\{\\{\\s*${escaped}\\s*\\}\\}`, "g"), () => v);
+        out = out.replace(new RegExp(`\\$\\{\\s*${escaped}\\s*\\}`, "g"), () => v);
+      }
+      return out;
+    }
+
+    function selectPrompt(item) {
+      state.selected = item;
+      state.varValues = {};
+      state.editedManually = false;
+      renderList();
+
+      const sourceUrl = `https://github.com/olwordeaux/${encodeURIComponent(item.repo)}/blob/HEAD/${item.path}`;
+      const varsHtml = (item.vars && item.vars.length) ? `
+        <div class="vars-box">
+          <div class="vars-title">Fill in the blanks (updates prompt below automatically)</div>
+          <div class="vars-grid">
+            ${item.vars.map((v) => `
+              <div class="var-field">
+                <label for="var_${esc(v)}">${esc(v)}</label>
+                <input id="var_${esc(v)}" data-var="${esc(v)}" type="text" placeholder="Enter ${esc(v)}..." />
+              </div>`).join("")}
+          </div>
+        </div>` : "";
+
+      const skillBanner = item.kind === "skill"
+        ? `<div class="skill-note">Agent Skill: designed primarily for AI coding/research agents (Claude Code, Copilot, Cursor) and may reference local files or scripts.</div>`
+        : "";
+
+      $("workbench").innerHTML = `
+        <div class="wb-header">
+          <h2>${esc(item.title)}</h2>
+          <div class="wb-meta">
+            <span class="badge">${esc(item.category)}</span>
+            <span>Source: <a href="${sourceUrl}" target="_blank" rel="noopener">${esc(item.repo)}</a> (${esc(item.license)})</span>
+          </div>
+          ${item.description ? `<p class="subtitle" style="margin-top:6px;">${esc(item.description)}</p>` : ""}
+        </div>
+        ${skillBanner}
+        ${varsHtml}
+        <textarea id="promptBody" spellcheck="false"></textarea>
+        <div class="actions">
+          <button id="copyBtn" class="btn-primary">Copy Prompt</button>
+          <button class="btn-secondary" data-open="https://chatgpt.com/">Copy &amp; Open ChatGPT &#8599;</button>
+          <button class="btn-secondary" data-open="https://claude.ai/new">Copy &amp; Open Claude &#8599;</button>
+          <button class="btn-secondary" data-open="https://gemini.google.com/app">Copy &amp; Open Gemini &#8599;</button>
+        </div>
+      `;
+
+      $("promptBody").value = item.body;
+      $("promptBody").addEventListener("input", () => { state.editedManually = true; });
+
+      $("workbench").querySelectorAll("input[data-var]").forEach((inp) => {
+        inp.addEventListener("input", () => {
+          state.varValues[inp.dataset.var] = inp.value;
+          if (!state.editedManually) {
+            $("promptBody").value = substituteVars(item.body, state.varValues);
+          }
+        });
+      });
+
+      $("copyBtn").addEventListener("click", () => copyText($("promptBody").value));
+      $("workbench").querySelectorAll("button[data-open]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          copyText($("promptBody").value);
+          window.open(btn.dataset.open, "_blank", "noopener");
+        });
+      });
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = $("promptBody");
+        ta.select();
+        document.execCommand("copy");
+      }
+      const btn = $("copyBtn");
+      btn.textContent = "✓ Copied to Clipboard!";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "Copy Prompt";
+        btn.classList.remove("copied");
+      }, 1800);
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.kind = btn.dataset.kind;
+        state.category = "All";
+        applyFilters();
+      });
+    });
+
+    $("categoryPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-cat]");
+      if (!btn) return;
+      state.category = btn.dataset.cat;
+      applyFilters();
+    });
+
+    $("repoFilter").addEventListener("change", (e) => {
+      state.repo = e.target.value;
+      applyFilters();
+    });
+
+    let debounceTimer;
+    $("searchInput").addEventListener("input", (e) => {
+      state.query = e.target.value;
+      $("clearSearch").style.display = state.query ? "block" : "none";
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyFilters, 80);
+    });
+
+    $("clearSearch").addEventListener("click", () => {
+      $("searchInput").value = "";
+      state.query = "";
+      $("clearSearch").style.display = "none";
+      applyFilters();
+    });
+
+    $("promptList").addEventListener("click", (e) => {
+      const row = e.target.closest(".item[data-id]");
+      if (!row) return;
+      const found = state.filtered.find((i) => i.id === row.dataset.id);
+      if (found) selectPrompt(found);
+    });
+
+    $("loadMoreBtn").addEventListener("click", () => {
+      state.shown += PAGE_SIZE;
+      renderList();
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
